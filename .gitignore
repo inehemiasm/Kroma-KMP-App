@@ -1,15 +1,98 @@
+# Built application files
+*.apk
+*.aar
+*.jar
+*.war
+*.ear
+*.class
+
+# Android Studio
+.idea/
+.gradle/
+build/
+.kotlin/
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+*.iws
+*.ipr
+
+# IntelliJ
+*.iml
+*.iws
+*.ipr
+out/
+*.log
+
+# Mac
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+.AppleDouble
+.LSOverride
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# Gradle
+.gradle/
+build/
+*.jar
+*.war
+*.ear
+*.class
+
+# Kotlin
+*.klib
+*.kotlin_built
+*.kotlin_metadata
+
+# Android
+app/build/
+shared/build/
+*.apk
+*.ap_
+
+# CocoaPods
+Pods/
+*.podspec
+*.lock
+Podfile.lock
+
+# Local configuration files
 local.properties
+*.local
+
+# IDE
+*.swp
+*.swo
+*~
+
+# Temporary files
+*~
+*.tmp
+*.temp
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.lock
+
+# Android Studio
+*.ipr
+*.iws
+*.iml
+
+# Kotlin Multiplatform
+*.klib
+*.metadata
+*.kotlin_module
+
+# Other
+*.log
+*.log.*

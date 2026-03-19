@@ -5,7 +5,11 @@
       "WebSearch",
       "Bash(git add:*)",
       "Bash(git clean:*)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "Bash(git commit:*)",
+      "Bash(git remote:*)",
+      "Bash(git push:*)",
+      "Bash(git rm:*)"
     ]
   }
 }
