@@ -58,6 +58,15 @@ Pods/
 *.lock
 Podfile.lock
 
+# Xcode
+*.xcworkspace
+xcuserdata/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
 # Local configuration files
 local.properties
 *.local
