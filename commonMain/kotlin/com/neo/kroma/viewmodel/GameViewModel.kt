@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.neo.kroma.ui.ClothingItem
 import com.neo.kroma.ui.ClothingType
+import kotlin.random.Random
 
 @Immutable
 data class GameState(
@@ -17,7 +18,14 @@ data class GameState(
     val selectedTool: Tool = Tool.BRUSH,
     val selectedColor: Int = 0xFF000000.toInt(),
     val clothingItems: List<ClothingItem> = emptyList(),
-    val selectedClothingItems: Map<ClothingType, Int> = emptyMap()
+    val selectedClothingItems: Map<ClothingType, Int> = emptyMap(),
+    val isLevelComplete: Boolean = false,
+    val activePops: List<PopInfo> = emptyList()
+)
+
+data class PopInfo(
+    val id: Long = Random.nextLong(),
+    val type: ClothingType
 )
 
 enum class Screen {
@@ -56,7 +64,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun navigateTo(screen: Screen) {
-        _gameState.update { it.copy(currentScreen = screen) }
+        _gameState.update { it.copy(currentScreen = screen, isLevelComplete = false, activePops = emptyList()) }
     }
 
     fun setGameMode(mode: GameMode) {
@@ -79,12 +87,21 @@ class GameViewModel : ViewModel() {
         viewModelScope.launch {
             _gameState.update { state ->
                 val currentSelected = state.selectedClothingItems.toMutableMap()
+                val newPops = state.activePops.toMutableList()
+                
                 if (currentSelected[item.type] == item.color) {
                     currentSelected.remove(item.type)
                 } else {
                     currentSelected[item.type] = item.color
+                    newPops.add(PopInfo(type = item.type))
                 }
-                state.copy(selectedClothingItems = currentSelected)
+                
+                val isComplete = currentSelected.size >= 3
+                state.copy(
+                    selectedClothingItems = currentSelected, 
+                    isLevelComplete = isComplete,
+                    activePops = newPops
+                )
             }
         }
     }
@@ -102,10 +119,29 @@ class GameViewModel : ViewModel() {
                 _gameState.update { state ->
                     val currentSelected = state.selectedClothingItems.toMutableMap()
                     currentSelected[item.type] = item.color
-                    state.copy(selectedClothingItems = currentSelected)
+                    
+                    val newPops = state.activePops.toMutableList()
+                    newPops.add(PopInfo(type = item.type))
+                    
+                    val isComplete = currentSelected.size >= 3
+                    state.copy(
+                        selectedClothingItems = currentSelected, 
+                        isLevelComplete = isComplete,
+                        activePops = newPops
+                    )
                 }
             }
         }
+    }
+
+    fun onPopComplete(popId: Long) {
+        _gameState.update { state ->
+            state.copy(activePops = state.activePops.filter { it.id != popId })
+        }
+    }
+
+    fun dismissLevelComplete() {
+        _gameState.update { it.copy(isLevelComplete = false) }
     }
 
     fun initializeClothingItems(items: List<ClothingItem>) {

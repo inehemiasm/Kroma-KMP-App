@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neo.kroma.ui.components.LevelCompleteOverlay
+import com.neo.kroma.ui.components.PopUpAnimation
 import com.neo.kroma.viewmodel.GameMode
 import com.neo.kroma.viewmodel.GameViewModel
 import com.neo.kroma.viewmodel.Screen
@@ -56,149 +59,177 @@ fun GameScreen(
 
     val dragScale by animateFloatAsState(
         targetValue = if (draggingItem != null) 1.2f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "dragScale"
     )
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Dress Up") },
-                navigationIcon = {
-                    IconButton(onClick = { viewModel.navigateTo(Screen.START) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(padding)
-                .onGloballyPositioned { rootPosition = it.positionInRoot() }
-        ) {
-            // Background Stage
-            Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)))))
-
-            // Bear and Clothing Container
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Dress Up") },
+                    navigationIcon = {
+                        IconButton(onClick = { viewModel.navigateTo(Screen.START) }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.background
+        ) { padding ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = 140.dp)
-                    .onGloballyPositioned { layoutCoordinates ->
-                        val position = layoutCoordinates.positionInRoot() - rootPosition
-                        val size = layoutCoordinates.size
-                        bearBounds = Rect(position.x, position.y, position.x + size.width, position.y + size.height)
-                    }
+                    .padding(padding)
+                    .onGloballyPositioned { rootPosition = it.positionInRoot() }
             ) {
-                // The Bear
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val centerX = size.width / 2f
-                    val centerY = size.height / 2f
-                    val scale = minOf(size.width, size.height) / 400f
-                    drawBear(centerX, centerY, scale)
-                }
+                // Background Stage
+                Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)))))
 
-                // Clothing Layer
-                gameState.selectedClothingItems.forEach { (type, colorInt) ->
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawClothing(type, Color(colorInt), size.width / 2f, size.height / 2f, minOf(size.width, size.height) / 400f)
-                    }
-                }
-            }
-
-            // Dragging overlay (Icon Preview)
-            draggingItem?.let { item ->
-                val animatedOffset by animateOffsetAsState(targetValue = dragPosition, animationSpec = spring(stiffness = Spring.StiffnessHigh))
+                // Bear and Clothing Container
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset((animatedOffset.x - 45.dp.toPx()).roundToInt(), (animatedOffset.y - 45.dp.toPx()).roundToInt()) }
-                        .size(90.dp)
-                        .scale(dragScale)
-                        .zIndex(10f),
-                    contentAlignment = Alignment.Center
+                        .fillMaxSize()
+                        .padding(bottom = 140.dp)
+                        .onGloballyPositioned { layoutCoordinates ->
+                            val position = layoutCoordinates.positionInRoot() - rootPosition
+                            val size = layoutCoordinates.size
+                            bearBounds = Rect(position.x, position.y, position.x + size.width, position.y + size.height)
+                        }
                 ) {
+                    // The Bear
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawClothing(item.type, Color(item.color), size.width / 2f, size.height / 2f, 0.5f, isPreview = true)
+                        val centerX = size.width / 2f
+                        val centerY = size.height / 2f
+                        val scale = minOf(size.width, size.height) / 400f
+                        drawBear(centerX, centerY, scale)
                     }
-                }
-            }
 
-            // Shelf
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-                    .fillMaxWidth()
-                    .height(130.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                shadowElevation = 12.dp
-            ) {
-                LazyRow(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items(gameState.clothingItems) { item ->
-                        val itemModifier = if (gameState.gameMode == GameMode.CLICK) {
-                            Modifier.clickable { viewModel.toggleClothingItem(item) }
-                        } else {
-                            Modifier.onGloballyPositioned { 
-                                val pos = it.positionInRoot() - rootPosition
-                                itemInitialPositions = itemInitialPositions + (item.id to pos) 
-                            }
-                            .pointerInput(item.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { offset -> 
-                                        draggingItem = item
-                                        dragPosition = (itemInitialPositions[item.id] ?: Offset.Zero) + offset 
-                                    },
-                                    onDrag = { change, dragAmount -> 
-                                        change.consume()
-                                        dragPosition += dragAmount 
-                                    },
-                                    onDragEnd = {
-                                        if (bearBounds.contains(dragPosition)) {
-                                            val centerY = bearBounds.top + bearBounds.height / 2f
-                                            val scale = minOf(bearBounds.width, bearBounds.height) / 400f
-                                            viewModel.dropClothingItem(item, (dragPosition.y - centerY) / scale)
-                                        }
-                                        draggingItem = null
-                                    },
-                                    onDragCancel = { draggingItem = null }
-                                )
-                            }
+                    // Clothing Layer
+                    gameState.selectedClothingItems.forEach { (type, colorInt) ->
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawClothing(type, Color(colorInt), size.width / 2f, size.height / 2f, minOf(size.width, size.height) / 400f)
                         }
-                        Card(
-                            modifier = Modifier
-                                .size(90.dp)
-                                .then(itemModifier)
-                                .graphicsLayer(alpha = if (draggingItem?.id == item.id) 0.3f else 1f),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                                    drawClothing(item.type, Color(item.color), size.width / 2f, size.height / 2f, 0.45f, isPreview = true)
+                    }
+
+                    // PopUp Animations
+                    gameState.activePops.forEach { pop ->
+                        key(pop.id) {
+                            val alignment = when (pop.type) {
+                                ClothingType.HAT -> BiasAlignment(-0.3f, -0.6f)
+                                ClothingType.SHIRT, ClothingType.JACKET -> BiasAlignment(0.4f, -0.1f)
+                                ClothingType.PANTS -> BiasAlignment(-0.4f, 0.3f)
+                                ClothingType.SHOES -> BiasAlignment(0.3f, 0.7f)
+                            }
+                            PopUpAnimation(
+                                modifier = Modifier.align(alignment).offset(y = (-40).dp),
+                                onComplete = { viewModel.onPopComplete(pop.id) }
+                            )
+                        }
+                    }
+                }
+
+                // Dragging overlay (Icon Preview)
+                draggingItem?.let { item ->
+                    val animatedOffset by animateOffsetAsState(targetValue = dragPosition, animationSpec = spring(stiffness = Spring.StiffnessHigh), label = "dragOffset")
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset((animatedOffset.x - 45.dp.toPx()).roundToInt(), (animatedOffset.y - 45.dp.toPx()).roundToInt()) }
+                            .size(90.dp)
+                            .scale(dragScale)
+                            .zIndex(10f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawClothing(item.type, Color(item.color), size.width / 2f, size.height / 2f, 0.5f, isPreview = true)
+                        }
+                    }
+                }
+
+                // Shelf
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(16.dp)
+                        .fillMaxWidth()
+                        .height(130.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                    shadowElevation = 12.dp
+                ) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(gameState.clothingItems) { item ->
+                            val itemModifier = if (gameState.gameMode == GameMode.CLICK) {
+                                Modifier.clickable { viewModel.toggleClothingItem(item) }
+                            } else {
+                                Modifier.onGloballyPositioned { 
+                                    val pos = it.positionInRoot() - rootPosition
+                                    itemInitialPositions = itemInitialPositions + (item.id to pos) 
                                 }
-                                Text(
-                                    text = item.name,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
+                                .pointerInput(item.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { offset -> 
+                                            draggingItem = item
+                                            dragPosition = (itemInitialPositions[item.id] ?: Offset.Zero) + offset 
+                                        },
+                                        onDrag = { change, dragAmount -> 
+                                            change.consume()
+                                            dragPosition += dragAmount 
+                                        },
+                                        onDragEnd = {
+                                            if (bearBounds.contains(dragPosition)) {
+                                                val centerY = bearBounds.top + bearBounds.height / 2f
+                                                val scale = minOf(bearBounds.width, bearBounds.height) / 400f
+                                                viewModel.dropClothingItem(item, (dragPosition.y - centerY) / scale)
+                                            }
+                                            draggingItem = null
+                                        },
+                                        onDragCancel = { draggingItem = null }
+                                    )
+                                }
+                            }
+                            Card(
+                                modifier = Modifier
+                                    .size(90.dp)
+                                    .then(itemModifier)
+                                    .graphicsLayer(alpha = if (draggingItem?.id == item.id) 0.3f else 1f),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+                                        drawClothing(item.type, Color(item.color), size.width / 2f, size.height / 2f, 0.45f, isPreview = true)
+                                    }
+                                    Text(
+                                        text = item.name,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        // Level Complete Overlay
+        if (gameState.isLevelComplete) {
+            LevelCompleteOverlay(
+                onComplete = {
+                    viewModel.navigateTo(Screen.START)
+                }
+            )
         }
     }
 }

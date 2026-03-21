@@ -38,7 +38,7 @@ The project follows a standard KMP structure with:
 
 ### Known Configuration
 - The main entry point is `KromaApp(viewModel)`.
-- On iOS, you simply need to wrap `KromaApp` in a `ComposeUIViewController`.
+- On iOS, you simply need to wrap `KromaApp` in a  `ComposeUIViewController`.
 - **Note**: Ensure the `iosMain` source set in `shared/build.gradle.kts` always includes the `ktor-client-darwin` dependency for images to work.
 
 ## Development Context
